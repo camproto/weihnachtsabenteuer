@@ -297,11 +297,18 @@
         </div>
     </div>
 
-    <!-- Install-Button: fest oben, über allen Overlays (auch über dem Querformat-Hinweis), in Hoch- und Querformat sichtbar -->
-    <button id="btn-install" onclick="installApp()" style="z-index: 60; top: max(10px, env(safe-area-inset-top));"
-            class="hidden fixed left-1/2 -translate-x-1/2 btn-gold px-4 py-2 rounded-full font-bold text-xs sm:text-sm whitespace-nowrap shadow-lg cursor-pointer">
-        📲 Als App installieren (Vollbild)
-    </button>
+    <!-- Schritt 1 (nur Smartphone im Browser-Tab): Installation auf dem Home-Bildschirm, bis das Spiel darüber gestartet wird -->
+    <div id="install-gate" class="hidden fixed inset-0 flex items-center justify-center p-3 bg-slate-950" style="z-index: 60;">
+        <div class="festive-panel max-w-md w-full max-h-full overflow-y-auto rounded-3xl p-4 sm:p-6 text-center">
+            <div class="compact-hide text-4xl mb-2">📲</div>
+            <h2 id="gate-title" class="font-christmas text-2xl sm:text-3xl text-amber-300 mb-2"></h2>
+            <div id="gate-body" class="text-slate-200 text-xs sm:text-sm leading-relaxed text-left"></div>
+            <p id="gate-note" class="hidden text-amber-200 text-xs mt-3 leading-snug"></p>
+            <button id="btn-install" onclick="installApp()" class="hidden btn-gold w-full mt-4 py-3 rounded-2xl font-bold text-sm cursor-pointer">
+                📲 App jetzt installieren
+            </button>
+        </div>
+    </div>
 
     <!-- Game Over Overlay (falls alle Herzen weg sind) -->
     <div id="gameover-screen" class="hidden absolute inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm">
@@ -398,17 +405,6 @@
         </div>
     </div>
 
-    <!-- Anleitung zur Installation, falls kein direkter Install-Dialog verfügbar ist (iOS, manche Android-Browser) -->
-    <div id="install-hint" class="hidden fixed inset-0 z-50 flex items-center justify-center p-5 bg-slate-950/85 backdrop-blur-md">
-        <div class="festive-panel max-w-sm w-full rounded-3xl p-6 text-center">
-            <div class="text-5xl mb-3">📲</div>
-            <h3 class="font-christmas text-3xl text-amber-300 mb-2">Als App installieren</h3>
-            <p id="install-hint-text" class="text-slate-200 text-sm mb-5 leading-relaxed"></p>
-            <button onclick="closeInstallHint()" class="btn-gold w-full py-3 rounded-2xl font-bold text-sm cursor-pointer">
-                Verstanden
-            </button>
-        </div>
-    </div>
 </div>
 
 <script>
@@ -421,15 +417,20 @@ let width = window.innerWidth;
 let height = window.innerHeight;
 let landscapeHintDismissed = false;
 
+/* Läuft das Spiel als installierte App (Home-Bildschirm) statt im Browser-Tab? Android: display-mode, iOS: navigator.standalone */
+function isInstalledApp() {
+    return [ 'standalone', 'fullscreen', 'minimal-ui' ].some((mode) => window.matchMedia('(display-mode: ' + mode + ')').matches)
+        || navigator.standalone === true
+        || document.referrer.startsWith('android-app://');
+}
+
 function checkOrientationHint() {
     const hintEl = document.getElementById('landscape-hint');
     if (!hintEl) return;
     const isPortraitMobile = window.innerHeight > window.innerWidth && window.innerWidth < 768;
-    /* Im Browser erst Startscreen mit Install-Button, der Querformat-Hinweis folgt nach dem Start (oder in der installierten App sofort) */
+    /* Querformat-Hinweis: in der vom Home-Bildschirm gestarteten App sofort, im Browser erst nach dem Spielstart */
     const startVisible = !document.getElementById('start-screen').classList.contains('hidden');
-    const isInstalledApp = window.matchMedia('(display-mode: standalone)').matches
-        || window.matchMedia('(display-mode: fullscreen)').matches || navigator.standalone === true;
-    if (isPortraitMobile && !landscapeHintDismissed && (!startVisible || isInstalledApp)) {
+    if (isPortraitMobile && !landscapeHintDismissed && (!startVisible || isInstalledApp())) {
         hintEl.classList.remove('hidden');
     } else {
         hintEl.classList.add('hidden');
@@ -902,7 +903,6 @@ function startGame() {
 
     gameState = 'playing';
     startMusic();
-    updateInstallButton();
     checkOrientationHint();
 }
 
@@ -1541,57 +1541,81 @@ window.onload = function () {
 <script>
     const isIOS     = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
     const isAndroid = /android/i.test(navigator.userAgent);
-    const isStandalone = () => window.matchMedia("(display-mode: standalone)").matches
-        || window.matchMedia("(display-mode: fullscreen)").matches || navigator.standalone === true;
     let deferredInstallPrompt = null;
+    let installDone = false;
 
-    /*  Android: nach Nutzeraktion automatisch in den Vollbildmodus wechseln (iPhone-Safari unterstützt das nicht)  */
+    /*  Android: nach Nutzeraktion zusätzlich in den echten Vollbildmodus wechseln, falls die App nicht schon im Vollbild läuft  */
     function enterFullscreen() {
         const el = document.documentElement;
-        if (!isAndroid || isStandalone() || document.fullscreenElement || !el.requestFullscreen)
+        if (!isAndroid || window.matchMedia("(display-mode: fullscreen)").matches || document.fullscreenElement || !el.requestFullscreen)
             return;
         el.requestFullscreen({ navigationUI: "hide" })
             .then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock("landscape"))
             .catch(() => {});
     }
 
-    /*  Install-Button zeigen: Android/iOS immer (sofern nicht schon installiert), Desktop nur mit Install-Dialog  */
-    function updateInstallButton() {
-        const btn = document.getElementById("btn-install");
-        if (btn)
-            btn.classList.toggle("hidden", isIOS || isStandalone() || !(isAndroid || deferredInstallPrompt)
-                || document.getElementById("start-screen").classList.contains("hidden"));
-    }
-
-    function installApp() {
-        if (deferredInstallPrompt && !isIOS) {
-            deferredInstallPrompt.prompt();
-            deferredInstallPrompt.userChoice.finally(() => {
-                deferredInstallPrompt = null;
-                updateInstallButton();
-            });
+    /*  Schrittweise Sperrseite: Smartphone im Browser-Tab muss erst installieren, dann über das Icon neu starten  */
+    function renderInstallGate() {
+        const gate  = document.getElementById("install-gate");
+        const title = document.getElementById("gate-title");
+        const body  = document.getElementById("gate-body");
+        const btn   = document.getElementById("btn-install");
+        if (!(isIOS || isAndroid) || isInstalledApp()) {
+            gate.classList.add("hidden");
             return;
         }
-        document.getElementById("install-hint-text").textContent = isIOS
-            ? "Tippe unten in Safari auf das Teilen-Symbol (Quadrat mit Pfeil nach oben), dann auf „Zum Home-Bildschirm“. Danach startet das Spiel über das Icon im Vollbild."
-            : "Öffne das Browser-Menü (⋮) und wähle „App installieren“ bzw. „Zum Startbildschirm hinzufügen“. Danach startet das Spiel über das Icon im Vollbild.";
-        document.getElementById("install-hint").classList.remove("hidden");
+        gate.classList.remove("hidden");
+        btn.classList.add("hidden");
+        if (isIOS) {
+            title.textContent = "Zum Home-Bildschirm hinzufügen";
+            body.innerHTML = "<ol class='list-decimal pl-5 space-y-1.5'>"
+                + "<li>Tippe in Safari auf das <b>Teilen-Symbol</b> (Quadrat mit Pfeil nach oben).</li>"
+                + "<li>Wähle <b>„Zum Home-Bildschirm“</b> und tippe auf „Hinzufügen“.</li>"
+                + "<li><b>Starte das Spiel neu über das Icon</b> auf deinem Home-Bildschirm. Nur so läuft es im Vollbild.</li></ol>";
+        }
+        else if (installDone) {
+            title.textContent = "Installiert – jetzt neu starten!";
+            body.innerHTML = "<p><b>Schließe diesen Browser-Tab</b> und starte das Spiel über das neue Icon „Weihnachten“ auf deinem Startbildschirm. Nur so läuft es im Vollbild.</p>";
+        }
+        else {
+            title.textContent = "App installieren";
+            body.innerHTML = "<ol class='list-decimal pl-5 space-y-1.5'>"
+                + "<li>Tippe auf den Button und bestätige die Installation.</li>"
+                + "<li><b>Starte das Spiel danach über das neue Icon</b> auf deinem Startbildschirm. Nur so läuft es im Vollbild.</li></ol>"
+                + "<p class='mt-2 opacity-80'>Schon installiert? Dann starte es direkt über das Icon.</p>";
+            btn.classList.remove("hidden");
+        }
     }
 
-    function closeInstallHint() {
-        document.getElementById("install-hint").classList.add("hidden");
+    /*  Android: Install-Dialog öffnen (der Browser erlaubt das nur nach einem Tippen, nicht automatisch)  */
+    function installApp() {
+        const note = document.getElementById("gate-note");
+        if (!deferredInstallPrompt) {
+            note.textContent = "Dein Browser bietet gerade keinen Install-Dialog an: Öffne das Menü (⋮) und wähle „App installieren“ bzw. „Zum Startbildschirm hinzufügen“.";
+            note.classList.remove("hidden");
+            return;
+        }
+        note.classList.add("hidden");
+        deferredInstallPrompt.prompt();
+        deferredInstallPrompt.userChoice.then((choice) => {
+            deferredInstallPrompt = null;
+            if (choice.outcome === "accepted") {
+                installDone = true;
+                renderInstallGate();
+            }
+        });
     }
 
     window.addEventListener("beforeinstallprompt", (event) => {
         event.preventDefault();
         deferredInstallPrompt = event;
-        updateInstallButton();
     });
     window.addEventListener("appinstalled", () => {
         deferredInstallPrompt = null;
-        updateInstallButton();
+        installDone = true;
+        renderInstallGate();
     });
-    updateInstallButton();
+    renderInstallGate();
 
     /*  PWA: Service Worker registrieren (Voraussetzung für die Installierbarkeit)  */
     if ("serviceWorker" in navigator)
