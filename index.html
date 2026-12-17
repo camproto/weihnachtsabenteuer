@@ -183,6 +183,12 @@
             animation: popIn 4.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
         }
 
+        /* Niedrige Querformat-Displays: längere Wünsche kompakt darstellen, damit das Spielfeld frei bleibt */
+        @media (max-height: 480px) {
+            .greeting-toast { padding: 0.3rem 0.75rem; max-width: 86vw; }
+            .greeting-toast > div:last-child { font-size: 0.72rem; line-height: 1.2; }
+        }
+
         @keyframes floatSlow {
             0%, 100% { transform: translateY(0px); }
             50% { transform: translateY(-6px); }
