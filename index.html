@@ -325,52 +325,19 @@
     </div>
 
     <!-- Finale Weihnachtsgrußkarte (Am Ziel beim großen Weihnachtsbaum & Schlitten) -->
-    <div id="victory-screen" class="hidden absolute inset-0 z-40 flex items-center justify-center p-3 sm:p-6 bg-slate-950/75 backdrop-blur-md overflow-y-auto">
-        <div class="candy-border max-w-xl w-full p-5 sm:p-8 text-center my-auto">
-            <div class="text-4xl sm:text-5xl mb-1">🎄🎅🎁✨</div>
-            <h2 id="card-headline" class="font-christmas text-3xl sm:text-5xl text-red-700 font-bold mb-2 leading-tight">
-                Frohe Weihnachten und einen guten Rutsch ins neue Jahr!
+    <div id="victory-screen" class="hidden absolute inset-0 z-40 flex items-center justify-center p-2 bg-slate-950/75 backdrop-blur-md">
+        <!-- Kompakt fürs Querformat: Wünsche scrollen bei Bedarf, der Button bleibt immer sichtbar -->
+        <div class="candy-border max-w-xl w-full max-h-full flex flex-col p-3 sm:p-4 text-center">
+            <h2 class="font-christmas text-2xl sm:text-4xl text-red-700 font-bold leading-tight shrink-0">
+                🎄 Frohe Weihnachten! 🎅
             </h2>
-
-            <p id="card-message" class="text-slate-700 text-sm sm:text-base font-medium mb-4 leading-relaxed px-2">
-                Möge dein Weihnachtsfest voller Wärme, Lichterglanz, fröhlichem Lachen und wundervoller Momente im Kreise deiner Liebsten sein!
-            </p>
-
-            <!-- Gesammelte Grüße Übersicht -->
-            <div class="bg-amber-100/90 border border-amber-300 rounded-2xl p-3 mb-4 text-left">
-                <div class="text-xs font-bold uppercase tracking-wider text-amber-800 mb-1.5 flex justify-between">
-                    <span>✨ Deine eingesammelten Weihnachtswünsche:</span>
-                    <span id="final-stats" class="text-red-700">0 Punkte</span>
-                </div>
-                <ul id="collected-greetings-list" class="text-xs sm:text-sm text-slate-800 space-y-1">
-                    <!-- Wird dynamisch befüllt -->
-                </ul>
+            <div id="final-stats" class="text-xs sm:text-sm font-bold text-amber-800 mt-0.5 shrink-0">0 Punkte</div>
+            <div id="collected-greetings-list" class="flex flex-wrap justify-center gap-1 my-2 overflow-y-auto min-h-0 text-xs text-slate-800">
+                <!-- Wird dynamisch befüllt -->
             </div>
-
-            <!-- Persönliche Anpassung der Grußkarte -->
-            <div class="bg-white/90 border border-slate-200 rounded-2xl p-3.5 mb-5 text-left shadow-inner">
-                <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">
-                    ✍️ Grußkarte personalisieren (Empfänger / Absender):
-                </label>
-                <div class="flex flex-col sm:flex-row gap-2">
-                    <input id="custom-name-input" type="text" maxlength="35" placeholder="z.B. Für Familie Müller / Von Tim"
-                        oninput="updateGreetingCardText()"
-                        class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-slate-800 text-sm focus:outline-none focus:border-red-500">
-                    <button onclick="copyGreetingToClipboard()" id="btn-copy"
-                        class="btn-gold px-4 py-2 rounded-xl font-bold text-xs sm:text-sm whitespace-nowrap cursor-pointer">
-                        📋 Gruß kopieren
-                    </button>
-                </div>
-                <div id="copy-feedback" class="text-xs text-emerald-700 font-bold mt-1.5 hidden">
-                    ✅ Weihnachtsgruß in die Zwischenablage kopiert!
-                </div>
-            </div>
-
-            <div class="flex flex-col sm:flex-row gap-3 justify-center">
-                <button onclick="resetGame()" class="btn-festive px-6 py-3 rounded-2xl text-white font-bold text-base cursor-pointer flex-1">
-                    🎮 Noch eine Runde spielen
-                </button>
-            </div>
+            <button onclick="resetGame()" class="btn-festive w-full py-2.5 rounded-2xl text-white font-bold text-base cursor-pointer shrink-0">
+                🎮 Noch eine Runde spielen
+            </button>
         </div>
     </div>
 
@@ -858,14 +825,14 @@ function openVictoryCard() {
 
     document.getElementById('touch-controls').classList.add('hidden');
     document.getElementById('victory-screen').classList.remove('hidden');
-    document.getElementById('final-stats').textContent = `${score} Punkte · ${giftsCollected.length}/${gifts.length} Geschenke`;
+    document.getElementById('final-stats').textContent = `${score} Punkte · ${giftsCollected.length}/${gifts.length} 🎁`;
 
+    /* Wünsche gekürzt: Emoji + die ersten zwei Wörter */
     const listEl = document.getElementById('collected-greetings-list');
     if (listEl) {
         const itemsToShow = giftsCollected.length > 0 ? giftsCollected : [christmasGreetings[0]];
-        listEl.innerHTML = itemsToShow.map(g => `<li>• ${g}</li>`).join('');
+        listEl.innerHTML = itemsToShow.map(g => `<span class="bg-amber-100 border border-amber-300 rounded-full px-2 py-0.5 whitespace-nowrap">${g.split(' ').slice(0, 3).join(' ')}</span>`).join('');
     }
-    updateGreetingCardText();
 }
 
 // ============================================================================
@@ -908,43 +875,6 @@ function startGame() {
 
 function resetGame() {
     startGame();
-}
-
-function updateGreetingCardText() {
-    const input = document.getElementById('custom-name-input');
-    const headline = document.getElementById('card-headline');
-    const nameVal = input ? input.value.trim() : '';
-    if (headline) {
-        headline.textContent = nameVal
-            ? `Frohe Weihnachten, ${nameVal}!`
-            : 'Frohe Weihnachten und einen guten Rutsch ins neue Jahr!';
-    }
-}
-
-function copyGreetingToClipboard() {
-    const input = document.getElementById('custom-name-input');
-    const nameVal = input ? input.value.trim() : '';
-    const title = nameVal ? `🎄 Frohe Weihnachten, ${nameVal}! 🎄` : '🎄 Frohe Weihnachten und einen guten Rutsch ins neue Jahr! 🎄';
-    const wishes = (giftsCollected.length > 0 ? giftsCollected : [christmasGreetings[0]]).join('\n');
-    const fullText = `${title}\n\n${wishes}\n\n✨ Gespielt im Weihnachtsabenteuer Jump & Run ✨`;
-
-    const textarea = document.createElement('textarea');
-    textarea.value = fullText;
-    textarea.style.position = 'fixed';
-    textarea.style.opacity = '0';
-    document.body.appendChild(textarea);
-    textarea.select();
-    try {
-        document.execCommand('copy');
-        const fb = document.getElementById('copy-feedback');
-        if (fb) {
-            fb.classList.remove('hidden');
-            setTimeout(() => fb.classList.add('hidden'), 3200);
-        }
-    } catch (err) {
-        console.warn('Kopieren fehlgeschlagen:', err);
-    }
-    document.body.removeChild(textarea);
 }
 
 // ============================================================================
