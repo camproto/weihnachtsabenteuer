@@ -1559,7 +1559,7 @@ window.onload = function () {
     function updateInstallButton() {
         const btn = document.getElementById("btn-install");
         if (btn)
-            btn.classList.toggle("hidden", isStandalone() || !(isIOS || isAndroid || deferredInstallPrompt)
+            btn.classList.toggle("hidden", isIOS || isStandalone() || !(isAndroid || deferredInstallPrompt)
                 || document.getElementById("start-screen").classList.contains("hidden"));
     }
 
