@@ -106,6 +106,18 @@
                 #ffffff 42px,
                 #ffffff 56px
             );
+            /* Kachelbreite = horizontale Streifenperiode (56px / sin 45° = 79.196px) → nahtlose, sehr langsame Endlosbewegung */
+            background-size: 79.196px 79.196px;
+            animation: candy-slide 14s linear infinite;
+        }
+
+        @keyframes candy-slide {
+            from { background-position: 0 0; }
+            to   { background-position: 79.196px 0; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .candy-border::before { animation: none; }
         }
 
         /* Animierte Buttons */
