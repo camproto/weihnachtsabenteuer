@@ -1546,7 +1546,7 @@ window.onload = function () {
     }
 
     function installApp() {
-        if (deferredInstallPrompt) {
+        if (deferredInstallPrompt && !isIOS) {
             deferredInstallPrompt.prompt();
             deferredInstallPrompt.userChoice.finally(() => {
                 deferredInstallPrompt = null;
