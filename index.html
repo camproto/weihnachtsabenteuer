@@ -47,6 +47,8 @@
             position: relative;
             width: 100vw;
             height: 100vh;
+            /* dvh = tatsächlich sichtbare Höhe (iOS-Safari-Leisten berücksichtigt) */
+            height: 100dvh;
             display: flex;
             flex-direction: column;
             justify-content: center;
@@ -58,6 +60,12 @@
             display: block;
             width: 100%;
             height: 100%;
+        }
+
+        /* Niedrige Displays (Smartphone quer): Startscreen auf Titel + Start-Button reduzieren */
+        @media (max-height: 480px) {
+            .compact-hide { display: none !important; }
+            #start-screen .festive-panel { max-height: 100dvh; padding-top: 2.75rem; }
         }
 
         /* Festliche Glas-Optik für Overlays */
@@ -239,12 +247,12 @@
             <h1 class="font-christmas text-3xl sm:text-5xl text-amber-300 drop-shadow-[0_3px_6px_rgba(0,0,0,0.8)] mb-1.5">
                 Weihnachtsabenteuer
             </h1>
-            <p class="text-slate-200 text-xs sm:text-base mb-3 sm:mb-5 leading-snug">
+            <p class="compact-hide text-slate-200 text-xs sm:text-base mb-3 sm:mb-5 leading-snug">
                 Hilf dem Weihnachtswichtel durch den Winterwald! Sammle alle <span class="text-amber-300 font-bold">5 Gruß-Geschenke</span> und erreiche den Schlitten.
             </p>
 
             <!-- Steuerungs-Hinweise: Desktop (Tastatur) -->
-            <div class="hidden md:grid bg-slate-900/70 rounded-2xl p-4 mb-5 border border-slate-700/80 text-sm text-slate-300 grid-cols-2 gap-3 text-left">
+            <div class="compact-hide hidden md:grid bg-slate-900/70 rounded-2xl p-4 mb-5 border border-slate-700/80 text-sm text-slate-300 grid-cols-2 gap-3 text-left">
                 <div class="flex items-center gap-2.5">
                     <span class="bg-slate-800 border border-slate-600 px-2 py-1 rounded-lg font-bold text-amber-300">◀ ▶ / A D</span>
                     <span>Laufen</span>
@@ -264,7 +272,7 @@
             </div>
 
             <!-- Steuerungs-Hinweise: Smartphone & Tablet (Touch) -->
-            <div class="grid md:hidden bg-slate-900/75 rounded-2xl p-3 mb-3.5 border border-slate-700/80 text-xs text-slate-200 grid-cols-2 gap-2 text-left">
+            <div class="compact-hide grid md:hidden bg-slate-900/75 rounded-2xl p-3 mb-3.5 border border-slate-700/80 text-xs text-slate-200 grid-cols-2 gap-2 text-left">
                 <div class="flex items-center gap-2">
                     <span class="bg-slate-800 border border-amber-400/50 px-2 py-0.5 rounded-lg font-bold text-amber-300">◀ ▶</span>
                     <span>Links unten: Laufen</span>
@@ -286,11 +294,14 @@
             <button onclick="startGame()" class="btn-festive w-full py-2.5 sm:py-4 rounded-2xl text-white font-bold text-base sm:text-xl tracking-wide cursor-pointer">
                 ❄️ Abenteuer starten! ❄️
             </button>
-            <button id="btn-install" onclick="installApp()" class="hidden btn-gold w-full mt-2 py-2 rounded-2xl font-bold text-xs sm:text-sm cursor-pointer">
-                📲 Als App installieren (Vollbild)
-            </button>
         </div>
     </div>
+
+    <!-- Install-Button: fest oben, über allen Overlays (auch über dem Querformat-Hinweis), in Hoch- und Querformat sichtbar -->
+    <button id="btn-install" onclick="installApp()" style="z-index: 60; top: max(10px, env(safe-area-inset-top));"
+            class="hidden fixed left-1/2 -translate-x-1/2 btn-gold px-4 py-2 rounded-full font-bold text-xs sm:text-sm whitespace-nowrap shadow-lg cursor-pointer">
+        📲 Als App installieren (Vollbild)
+    </button>
 
     <!-- Game Over Overlay (falls alle Herzen weg sind) -->
     <div id="gameover-screen" class="hidden absolute inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm">
@@ -414,7 +425,11 @@ function checkOrientationHint() {
     const hintEl = document.getElementById('landscape-hint');
     if (!hintEl) return;
     const isPortraitMobile = window.innerHeight > window.innerWidth && window.innerWidth < 768;
-    if (isPortraitMobile && !landscapeHintDismissed) {
+    /* Im Browser erst Startscreen mit Install-Button, der Querformat-Hinweis folgt nach dem Start (oder in der installierten App sofort) */
+    const startVisible = !document.getElementById('start-screen').classList.contains('hidden');
+    const isInstalledApp = window.matchMedia('(display-mode: standalone)').matches
+        || window.matchMedia('(display-mode: fullscreen)').matches || navigator.standalone === true;
+    if (isPortraitMobile && !landscapeHintDismissed && (!startVisible || isInstalledApp)) {
         hintEl.classList.remove('hidden');
     } else {
         hintEl.classList.add('hidden');
@@ -887,6 +902,8 @@ function startGame() {
 
     gameState = 'playing';
     startMusic();
+    updateInstallButton();
+    checkOrientationHint();
 }
 
 function resetGame() {
@@ -1542,7 +1559,8 @@ window.onload = function () {
     function updateInstallButton() {
         const btn = document.getElementById("btn-install");
         if (btn)
-            btn.classList.toggle("hidden", isStandalone() || !(isIOS || isAndroid || deferredInstallPrompt));
+            btn.classList.toggle("hidden", isStandalone() || !(isIOS || isAndroid || deferredInstallPrompt)
+                || document.getElementById("start-screen").classList.contains("hidden"));
     }
 
     function installApp() {
