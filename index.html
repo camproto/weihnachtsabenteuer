@@ -562,11 +562,20 @@ const DOUBLE_JUMP_FORCE = -11.0;
 const MOVE_SPEED = 5.2;
 
 const christmasGreetings = [
-    "🎄 Besinnliche Festtage voller Kerzenschein und Geborgenheit!",
-    "⭐ Ein funkelndes Weihnachtsfest und ganz viel Glück für dich!",
-    "🍪 Süße Adventszeit, leckere Plätzchen und warme Gedanken!",
-    "❄️ Zauberhafte Wintertage und ein strahlendes Lächeln!",
-    "🎅 Gesundheit, Freude und Frieden für das kommende neue Jahr!"
+    "🎄 Ich wünsche dir besinnliche Festtage voller Kerzenschein, Ruhe und Geborgenheit im Kreis deiner Liebsten!",
+    "⭐ Möge dir ein funkelndes Weihnachtsfest viele glückliche Momente und von Herzen kommende Geschenke bescheren!",
+    "🍪 Eine süße Adventszeit mit duftenden Plätzchen, heißem Punsch und warmen Gedanken wünsche ich dir!",
+    "❄️ Dir zauberhafte Wintertage, stille Spaziergänge durch den Schnee und ein strahlendes Lächeln im Gesicht!",
+    "🎅 Für das neue Jahr wünsche ich dir Gesundheit, Zufriedenheit, Freude und Frieden – und einen guten Rutsch!"
+];
+
+/* Kurztitel der Wünsche (gleiche Reihenfolge) für die kompakte Übersicht im Endedialog */
+const christmasGreetingTitles = [
+    "🎄 Besinnliche Festtage",
+    "⭐ Funkelndes Fest",
+    "🍪 Süße Adventszeit",
+    "❄️ Zauberhafter Winter",
+    "🎅 Guten Rutsch"
 ];
 
 const player = {
@@ -839,11 +848,11 @@ function openVictoryCard() {
     document.getElementById('victory-screen').classList.remove('hidden');
     document.getElementById('final-stats').textContent = `${score} Punkte · ${giftsCollected.length}/${gifts.length} 🎁`;
 
-    /* Wünsche gekürzt: Emoji + die ersten zwei Wörter */
+    /* Wünsche gekürzt: Kurztitel statt Volltext */
     const listEl = document.getElementById('collected-greetings-list');
     if (listEl) {
         const itemsToShow = giftsCollected.length > 0 ? giftsCollected : [christmasGreetings[0]];
-        listEl.innerHTML = itemsToShow.map(g => `<span class="bg-amber-100 border border-amber-300 rounded-full px-2 py-0.5 whitespace-nowrap">${g.split(' ').slice(0, 3).join(' ').replace(/[,.!]+$/, '')}</span>`).join('');
+        listEl.innerHTML = itemsToShow.map(g => `<span class="bg-amber-100 border border-amber-300 rounded-full px-2 py-0.5 whitespace-nowrap">${christmasGreetingTitles[christmasGreetings.indexOf(g)] || g}</span>`).join('');
     }
 }
 
