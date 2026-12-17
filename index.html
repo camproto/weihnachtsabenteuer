@@ -286,6 +286,9 @@
             <button onclick="startGame()" class="btn-festive w-full py-2.5 sm:py-4 rounded-2xl text-white font-bold text-base sm:text-xl tracking-wide cursor-pointer">
                 ❄️ Abenteuer starten! ❄️
             </button>
+            <button id="btn-install" onclick="installApp()" class="hidden btn-gold w-full mt-2 py-2 rounded-2xl font-bold text-xs sm:text-sm cursor-pointer">
+                📲 Als App installieren (Vollbild)
+            </button>
         </div>
     </div>
 
@@ -380,6 +383,18 @@
             </p>
             <button onclick="dismissLandscapeHint()" class="btn-gold w-full py-3 rounded-2xl font-bold text-sm cursor-pointer">
                 Trotzdem hochkant weiterspielen
+            </button>
+        </div>
+    </div>
+
+    <!-- Anleitung zur Installation, falls kein direkter Install-Dialog verfügbar ist (iOS, manche Android-Browser) -->
+    <div id="install-hint" class="hidden fixed inset-0 z-50 flex items-center justify-center p-5 bg-slate-950/85 backdrop-blur-md">
+        <div class="festive-panel max-w-sm w-full rounded-3xl p-6 text-center">
+            <div class="text-5xl mb-3">📲</div>
+            <h3 class="font-christmas text-3xl text-amber-300 mb-2">Als App installieren</h3>
+            <p id="install-hint-text" class="text-slate-200 text-sm mb-5 leading-relaxed"></p>
+            <button onclick="closeInstallHint()" class="btn-gold w-full py-3 rounded-2xl font-bold text-sm cursor-pointer">
+                Verstanden
             </button>
         </div>
     </div>
@@ -841,6 +856,7 @@ function openVictoryCard() {
 // GLOBALE UI-FUNKTIONEN (Start, Reset, Grußkarte personalisieren & kopieren)
 // ============================================================================
 function startGame() {
+    enterFullscreen();
     initAudio();
     document.getElementById('start-screen').classList.add('hidden');
     document.getElementById('gameover-screen').classList.add('hidden');
@@ -1506,6 +1522,59 @@ window.onload = function () {
 };
 </script>
 <script>
+    const isIOS     = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const isAndroid = /android/i.test(navigator.userAgent);
+    const isStandalone = () => window.matchMedia("(display-mode: standalone)").matches
+        || window.matchMedia("(display-mode: fullscreen)").matches || navigator.standalone === true;
+    let deferredInstallPrompt = null;
+
+    /*  Android: nach Nutzeraktion automatisch in den Vollbildmodus wechseln (iPhone-Safari unterstützt das nicht)  */
+    function enterFullscreen() {
+        const el = document.documentElement;
+        if (!isAndroid || isStandalone() || document.fullscreenElement || !el.requestFullscreen)
+            return;
+        el.requestFullscreen({ navigationUI: "hide" })
+            .then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock("landscape"))
+            .catch(() => {});
+    }
+
+    /*  Install-Button zeigen: Android/iOS immer (sofern nicht schon installiert), Desktop nur mit Install-Dialog  */
+    function updateInstallButton() {
+        const btn = document.getElementById("btn-install");
+        if (btn)
+            btn.classList.toggle("hidden", isStandalone() || !(isIOS || isAndroid || deferredInstallPrompt));
+    }
+
+    function installApp() {
+        if (deferredInstallPrompt) {
+            deferredInstallPrompt.prompt();
+            deferredInstallPrompt.userChoice.finally(() => {
+                deferredInstallPrompt = null;
+                updateInstallButton();
+            });
+            return;
+        }
+        document.getElementById("install-hint-text").textContent = isIOS
+            ? "Tippe unten in Safari auf das Teilen-Symbol (Quadrat mit Pfeil nach oben), dann auf „Zum Home-Bildschirm“. Danach startet das Spiel über das Icon im Vollbild."
+            : "Öffne das Browser-Menü (⋮) und wähle „App installieren“ bzw. „Zum Startbildschirm hinzufügen“. Danach startet das Spiel über das Icon im Vollbild.";
+        document.getElementById("install-hint").classList.remove("hidden");
+    }
+
+    function closeInstallHint() {
+        document.getElementById("install-hint").classList.add("hidden");
+    }
+
+    window.addEventListener("beforeinstallprompt", (event) => {
+        event.preventDefault();
+        deferredInstallPrompt = event;
+        updateInstallButton();
+    });
+    window.addEventListener("appinstalled", () => {
+        deferredInstallPrompt = null;
+        updateInstallButton();
+    });
+    updateInstallButton();
+
     /*  PWA: Service Worker registrieren (Voraussetzung für die Installierbarkeit)  */
     if ("serviceWorker" in navigator)
         window.addEventListener("load", () => {
